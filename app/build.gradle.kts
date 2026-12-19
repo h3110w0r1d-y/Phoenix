@@ -20,8 +20,8 @@ android {
         applicationId = "com.h3110w0r1d.phoenix"
         minSdk = 26
         targetSdk = 37
-        versionCode = 19
-        versionName = "0.3.4"
+        versionCode = 4000
+        versionName = "0.4.0"
     }
 
     splits {
