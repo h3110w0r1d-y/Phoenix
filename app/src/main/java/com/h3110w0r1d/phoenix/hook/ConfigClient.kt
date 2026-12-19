@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Context.STORAGE_SERVICE
 import android.os.storage.StorageManager
 import com.h3110w0r1d.phoenix.hook.ConfigServer.QUERY_CONFIG
+import com.h3110w0r1d.phoenix.hook.ConfigServer.QUERY_FREEZE_SUPPORT
 import com.h3110w0r1d.phoenix.hook.ConfigServer.QUERY_KEEP_SERVICE
 import com.h3110w0r1d.phoenix.hook.ConfigServer.SERVER_VERSION_CODE
 import com.h3110w0r1d.phoenix.hook.ConfigServer.SERVER_VERSION_NAME
@@ -21,6 +22,9 @@ class ConfigClient(
     val isModuleActive = serverVersionName != null
 
     var configJson = storageManager.getMountedObbPath(QUERY_CONFIG) ?: "{}"
+
+    // 仅由配置页查询，旧版系统端没有该命令时显示未适配。
+    fun queryFreezeSupport(): String = storageManager.getMountedObbPath(QUERY_FREEZE_SUPPORT).orEmpty()
 
     fun updateConfig(configJson: String) {
         this.configJson = configJson

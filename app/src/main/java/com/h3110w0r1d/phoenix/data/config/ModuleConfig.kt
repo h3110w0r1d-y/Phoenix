@@ -14,6 +14,7 @@ data class KeepAliveConfig(
     val keepActivity: Boolean = false,
     val keepService: Boolean = false,
     val keepServiceList: List<String> = emptyList(),
+    val preventFreeze: Boolean = false,
 )
 
 @OptIn(ExperimentalSerializationApi::class)

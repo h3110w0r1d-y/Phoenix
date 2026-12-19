@@ -82,6 +82,9 @@
     <string name="keep_service_empty">No services found for this app</string>
     <string name="max_adj_default">Default</string>
     <string name="keep_activity">Keep Activity</string>
+    <string name="prevent_freeze">Prevent freezing</string>
+    <string name="prevent_freeze_description">Available for %1$s. Requires keep-alive for this app. May increase battery use. Open the app once if already frozen.</string>
+    <string name="prevent_freeze_unavailable">No supported freezer detected. Enable the module and reboot after updating. Some systems are unsupported.</string>
     <string name="keep_service">Keep Service</string>
     <string name="home_screen">Home</string>
     <string name="setting_screen">Setting</string>

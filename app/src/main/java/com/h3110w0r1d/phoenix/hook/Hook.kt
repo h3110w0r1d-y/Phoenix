@@ -119,6 +119,9 @@ class Hook : IXposedHookLoadPackage {
 
     private fun updateConfigCallback() {
         try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                FreezeProtection.update(moduleConfig)
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 applyKeepAliveFromModuleConfigQ()
             }
@@ -375,6 +378,15 @@ class Hook : IXposedHookLoadPackage {
             object : XC_MethodHook() {
                 @Throws(Throwable::class)
                 override fun afterHookedMethod(param: MethodHookParam) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !isBootCompleted) {
+                        // 厂商冻结服务在系统启动期间才完成初始化，单独隔离适配失败。
+                        try {
+                            FreezeProtection.install(lpparam.classLoader)
+                            FreezeProtection.update(moduleConfig)
+                        } catch (e: Throwable) {
+                            XposedBridge.log("Phoenix 禁止冻结初始化失败: $e")
+                        }
+                    }
                     isBootCompleted = true
                     XposedBridge.log("finishBooting completed, Phoenix is now active")
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

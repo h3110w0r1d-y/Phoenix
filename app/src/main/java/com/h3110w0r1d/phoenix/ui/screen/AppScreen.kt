@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -71,6 +73,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -315,8 +318,8 @@ fun AppScreen() {
                             )
                         },
                         supportingContent = {
-                            Row {
-                                if (keepAliveConfig?.enabled != true) return@Row
+                            FlowRow {
+                                if (keepAliveConfig?.enabled != true) return@FlowRow
 
                                 if (keepAliveConfig.maxAdj != null) {
                                     Tag("MaxAdj:${keepAliveConfig.maxAdj}")
@@ -331,6 +334,9 @@ fun AppScreen() {
                                 }
                                 if (keepAliveConfig.keepService) {
                                     Tag("Service")
+                                }
+                                if (keepAliveConfig.preventFreeze) {
+                                    Tag(stringResource(R.string.prevent_freeze))
                                 }
                             }
                         },
@@ -688,6 +694,37 @@ fun ExpandCard(
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
                 return@Column
             }
+
+            // 已保存的选项即使在未适配的系统上也允许关闭。
+            val preventFreeze = keepAliveConfig?.preventFreeze == true
+            val supported = viewModel.freezeSupport.isNotBlank()
+            val editable = supported || preventFreeze
+            ListItem(
+                headlineContent = {
+                    Text(stringResource(R.string.prevent_freeze), style = typography.titleMedium)
+                },
+                supportingContent = {
+                    Text(
+                        text =
+                            if (supported) {
+                                stringResource(R.string.prevent_freeze_description, viewModel.freezeSupport)
+                            } else {
+                                stringResource(R.string.prevent_freeze_unavailable)
+                            },
+                        style = typography.bodySmall,
+                    )
+                },
+                trailingContent = {
+                    Switch(checked = preventFreeze, onCheckedChange = null, enabled = editable)
+                },
+                modifier =
+                    Modifier.toggleable(
+                        value = preventFreeze,
+                        enabled = editable,
+                        role = Role.Switch,
+                        onValueChange = { viewModel.updateAppPreventFreeze(packageName, it) },
+                    ),
+            )
 
             // KeepActivity 设置
             ListItem(

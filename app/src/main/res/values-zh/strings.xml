@@ -81,6 +81,9 @@
     <string name="keep_service_empty">未发现可选 Service</string>
     <string name="max_adj_default">默认</string>
     <string name="keep_activity">Activity保活</string>
+    <string name="prevent_freeze">禁止冻结</string>
+    <string name="prevent_freeze_description">已适配 %1$s。开启该应用的保活后生效，可能增加耗电。若已冻结，请先打开一次应用。</string>
+    <string name="prevent_freeze_unavailable">未检测到适配的冻结服务。请启用模块，更新后重启系统。部分系统不支持。</string>
     <string name="keep_service">Service保活</string>
     <string name="home_screen">主页</string>
     <string name="setting_screen">设置</string>

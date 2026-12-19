@@ -18,6 +18,7 @@ object ConfigServer : XC_MethodHook() {
     const val QUERY_CONFIG = "queryConfig:"
     const val UPDATE_CONFIG = "updateConfig:"
     const val QUERY_KEEP_SERVICE = "queryKeepService:"
+    const val QUERY_FREEZE_SUPPORT = "queryFreezeSupport:"
     const val CONFIG_FILE = "/data/system/${BuildConfig.APPLICATION_ID}/config.json"
     private var packageUid: Int? = null
     private val configFile = File(CONFIG_FILE)
@@ -59,7 +60,7 @@ object ConfigServer : XC_MethodHook() {
 
     override fun beforeHookedMethod(param: MethodHookParam) {
         // 系统启动未完成前直接放行所有调用，避免干扰存储解锁等关键流程
-        if (!com.h3110w0r1d.phoenix.hook.Hook.isBootCompleted) return
+        if (!Hook.isBootCompleted) return
         val firstArg = param.args.first()?.toString() ?: return
         if (!firstArg.contains(":")) return
         val callingUid = Binder.getCallingUid()
@@ -71,6 +72,10 @@ object ConfigServer : XC_MethodHook() {
 
                 firstArg.startsWith(QUERY_CONFIG) -> {
                     param.result = queryConfig()
+                }
+
+                firstArg == QUERY_FREEZE_SUPPORT -> {
+                    param.result = FreezeProtection.support
                 }
 
                 firstArg.startsWith(UPDATE_CONFIG) -> {

@@ -33,6 +33,7 @@ class AppViewModel
         private val configManager: AppConfigManager,
     ) : ViewModel() {
         private val configClient = ConfigClient(context)
+        val freezeSupport = if (configClient.isModuleActive) configClient.queryFreezeSupport() else ""
         val appConfig: StateFlow<AppConfig> = configManager.appConfig
         private val _isLoadingApps: MutableStateFlow<Boolean> = MutableStateFlow(false)
         val isLoadingApps: StateFlow<Boolean> = _isLoadingApps
@@ -56,62 +57,38 @@ class AppViewModel
             commitModuleConfig(newModuleConfig)
         }
 
-        fun toggleApp(packageName: String) {
-            // 创建新的 enabledApps 映射，而不是直接引用
-            val currentEnabledApps = appConfig.value.moduleConfig.appKeepAliveConfigs
-            val newEnabledApps = currentEnabledApps.toMutableMap()
-
-            val keepAliveConfig = newEnabledApps[packageName]
-            if (keepAliveConfig == null) {
-                newEnabledApps[packageName] =
-                    KeepAliveConfig(
-                        enabled = true,
-                        maxAdj = null,
-                    )
+        private fun editAppConfig(
+            packageName: String,
+            change: (KeepAliveConfig) -> KeepAliveConfig,
+        ) {
+            val config = appConfig.value.moduleConfig
+            val apps = config.appKeepAliveConfigs.toMutableMap()
+            val updated = change(apps[packageName] ?: KeepAliveConfig())
+            // 仅按 maxAdj 判断会在关闭应用保活或恢复默认优先级时误删禁止冻结等独立选项。
+            if (updated == KeepAliveConfig()) {
+                apps.remove(packageName)
             } else {
-                if (keepAliveConfig.enabled && keepAliveConfig.maxAdj == null) {
-                    newEnabledApps.remove(packageName)
-                } else {
-                    newEnabledApps[packageName] =
-                        keepAliveConfig.copy(
-                            enabled = !keepAliveConfig.enabled,
-                        )
-                }
+                apps[packageName] = updated
             }
+            commitModuleConfig(config.copy(appKeepAliveConfigs = apps))
+        }
 
-            val newModuleConfig =
-                appConfig.value.moduleConfig.copy(appKeepAliveConfigs = newEnabledApps)
-            commitModuleConfig(newModuleConfig)
+        fun toggleApp(packageName: String) {
+            editAppConfig(packageName) { it.copy(enabled = !it.enabled) }
+        }
+
+        fun updateAppPreventFreeze(
+            packageName: String,
+            preventFreeze: Boolean,
+        ) {
+            editAppConfig(packageName) { it.copy(preventFreeze = preventFreeze) }
         }
 
         fun updateAppMaxAdj(
             packageName: String,
             maxAdj: Int?,
         ) {
-            val currentEnabledApps = appConfig.value.moduleConfig.appKeepAliveConfigs
-            val newEnabledApps = currentEnabledApps.toMutableMap()
-
-            val keepAliveConfig = newEnabledApps[packageName]
-            if (keepAliveConfig != null) {
-                if (maxAdj == null && !keepAliveConfig.enabled) {
-                    // 如果 maxAdj 为 null 且未启用，直接移除
-                    newEnabledApps.remove(packageName)
-                } else {
-                    // 更新 maxAdj
-                    newEnabledApps[packageName] = keepAliveConfig.copy(maxAdj = maxAdj)
-                }
-            } else if (maxAdj != null) {
-                // 如果配置不存在但设置了 maxAdj，创建新配置
-                newEnabledApps[packageName] =
-                    KeepAliveConfig(
-                        enabled = false,
-                        maxAdj = maxAdj,
-                    )
-            }
-
-            val newModuleConfig =
-                appConfig.value.moduleConfig.copy(appKeepAliveConfigs = newEnabledApps)
-            commitModuleConfig(newModuleConfig)
+            editAppConfig(packageName) { it.copy(maxAdj = maxAdj) }
         }
 
         fun updateGlobalMaxAdj(globalMaxAdj: Int) {
